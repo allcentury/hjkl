@@ -1,0 +1,61 @@
+name: Release
+
+# Bump the version (npm run bump:patch|minor|major), commit and push to main.
+# When package.json's version has no v<version> tag yet, this checks, builds
+# hjkl-<version>.zip and publishes it as a GitHub release; upload that zip to
+# the Chrome Web Store. Re-run by hand from the Actions tab if a run failed.
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is this version released?
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already released; nothing to do."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.version.outputs.new == 'true'
+        run: npm ci
+      - if: steps.version.outputs.new == 'true'
+        run: npm run check
+      - if: steps.version.outputs.new == 'true'
+        run: npm run zip
+
+      - name: Publish GitHub release
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" "hjkl-$VERSION.zip" \
+            --target "$GITHUB_SHA" \
+            --title "hjkl $VERSION" \
+            --generate-notes

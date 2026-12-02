@@ -1,6 +1,7 @@
 /// <reference types="node" />
 // Builds a loadable extension into dist/.
 //   node scripts/build.ts          production build
+//   node scripts/build.ts --out d  production build into d/ (default dist/)
 //   node scripts/build.ts --watch  dev build: rebuild on change, then tell the
 //                                  background worker to reload the extension
 //                                  and the tabs it runs in.
@@ -14,9 +15,15 @@ import { writeIcons } from './icons.ts';
 const RELOAD_PORT = 35729;
 const dev = process.argv.includes('--watch');
 // --verify builds to a throwaway dir so `npm run check` can't clobber a running dev build.
-const DIST = process.argv.includes('--verify') ? mkdtempSync(join(tmpdir(), 'hjkl-')) : 'dist';
+const outArg = process.argv.indexOf('--out');
+const DIST = process.argv.includes('--verify')
+  ? mkdtempSync(join(tmpdir(), 'hjkl-'))
+  : outArg === -1
+    ? 'dist'
+    : (process.argv[outArg + 1] ?? 'dist');
 
 interface Manifest {
+  version?: string;
   permissions?: string[];
   [key: string]: unknown;
 }
@@ -25,6 +32,8 @@ const STATIC_FILES = ['src/style.css', 'src/options.html', 'src/options.css'] as
 
 function writeStatic(): void {
   const manifest = JSON.parse(readFileSync('manifest.json', 'utf8')) as Manifest;
+  // package.json owns the version, so a release bumps one file.
+  manifest.version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
   // Dev reloads need to find open tabs by URL on any configured site.
   if (dev) manifest.permissions = [...(manifest.permissions ?? []), 'tabs'];
   writeFileSync(`${DIST}/manifest.json`, JSON.stringify(manifest, null, 2) + '\n');
@@ -65,7 +74,7 @@ const ctx = await context(options);
 if (!dev) {
   await ctx.rebuild();
   await ctx.dispose();
-  if (DIST !== 'dist') rmSync(DIST, { recursive: true, force: true });
+  if (process.argv.includes('--verify')) rmSync(DIST, { recursive: true, force: true });
 } else {
   const wss = new WebSocketServer({ host: '127.0.0.1', port: RELOAD_PORT });
   let timer: NodeJS.Timeout | undefined;

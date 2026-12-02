@@ -76,7 +76,20 @@ Known edge cases: in the last paragraph of a doc, linewise `p` and `o` (on Windo
 
 ```sh
 npm run check   # tsc (strict) + eslint (strict-type-checked) + vitest + build (to a temp dir)
+npm run zip     # production build into release/, packaged as hjkl-<version>.zip
 ```
+
+CI (`.github/workflows/ci.yml`) runs `npm run check` on every push and pull request.
+
+## Releasing
+
+The version lives only in `package.json`; the build copies it into the manifest.
+
+1. `npm run bump:patch` (or `bump:minor`, `bump:major`), then commit and push to `main`.
+2. `.github/workflows/release.yml` sees a version with no release yet, runs the checks, builds `hjkl-<version>.zip` and publishes it as GitHub release `v<version>`.
+3. Upload that zip in the Chrome Web Store developer dashboard.
+
+The release workflow can also be started by hand from the Actions tab, e.g. to retry a failed run.
 
 Layout: `src/content.ts` picks an adapter for the page (`src/adapters/`); `src/background.ts` registers the content script for the configured sites and drives the icon; `src/options.*` is the settings page; `scripts/icons.ts` draws the icons at build time.
 

@@ -9,7 +9,11 @@
     "lint": "eslint .",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm test && npm run build -- --verify",
-    "dev": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/build.ts --watch"
+    "dev": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/build.ts --watch",
+    "zip": "npm run build -- --out release && node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/zip.ts",
+    "bump:patch": "npm version patch --no-git-tag-version",
+    "bump:minor": "npm version minor --no-git-tag-version",
+    "bump:major": "npm version major --no-git-tag-version"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -23,5 +27,8 @@
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2",
     "ws": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }
