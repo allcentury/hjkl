@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output (npm run build / dev) and release zips
+dist/
+*.zip
+
+# Test coverage
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Secrets (e.g. Chrome Web Store credentials for local uploads)
+.env
+.env.*
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Claude Code local settings
+.claude/settings.local.json

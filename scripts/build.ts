@@ -1,0 +1,97 @@
+/// <reference types="node" />
+// Builds a loadable extension into dist/.
+//   node scripts/build.ts          production build
+//   node scripts/build.ts --watch  dev build: rebuild on change, then tell the
+//                                  background worker to reload the extension
+//                                  and the tabs it runs in.
+import { context, type BuildOptions, type Plugin } from 'esbuild';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { WebSocketServer } from 'ws';
+import { writeIcons } from './icons.ts';
+
+const RELOAD_PORT = 35729;
+const dev = process.argv.includes('--watch');
+// --verify builds to a throwaway dir so `npm run check` can't clobber a running dev build.
+const DIST = process.argv.includes('--verify') ? mkdtempSync(join(tmpdir(), 'hjkl-')) : 'dist';
+
+interface Manifest {
+  permissions?: string[];
+  [key: string]: unknown;
+}
+
+const STATIC_FILES = ['src/style.css', 'src/options.html', 'src/options.css'] as const;
+
+function writeStatic(): void {
+  const manifest = JSON.parse(readFileSync('manifest.json', 'utf8')) as Manifest;
+  // Dev reloads need to find open tabs by URL on any configured site.
+  if (dev) manifest.permissions = [...(manifest.permissions ?? []), 'tabs'];
+  writeFileSync(`${DIST}/manifest.json`, JSON.stringify(manifest, null, 2) + '\n');
+  for (const file of STATIC_FILES) copyFileSync(file, `${DIST}/${file.replace(/^src\//u, '')}`);
+  writeIcons(`${DIST}/icons`);
+}
+
+let notify: () => void = () => undefined;
+
+const afterBuild: Plugin = {
+  name: 'after-build',
+  setup(build) {
+    build.onEnd((result) => {
+      if (result.errors.length > 0) return; // keep the last good build loaded
+      writeStatic();
+      console.log(`[build] ${new Date().toLocaleTimeString()} ok`);
+      notify();
+    });
+  },
+};
+
+const options: BuildOptions = {
+  entryPoints: { content: 'src/content.ts', background: 'src/background.ts', options: 'src/options.ts' },
+  outdir: DIST,
+  bundle: true,
+  format: 'iife',
+  target: 'chrome120',
+  sourcemap: dev ? 'inline' : false,
+  define: { __DEV__: String(dev) }, // dev-only code is dropped from production builds
+  logLevel: 'warning',
+  plugins: [afterBuild],
+};
+
+rmSync(DIST, { recursive: true, force: true });
+mkdirSync(DIST, { recursive: true });
+const ctx = await context(options);
+
+if (!dev) {
+  await ctx.rebuild();
+  await ctx.dispose();
+  if (DIST !== 'dist') rmSync(DIST, { recursive: true, force: true });
+} else {
+  const wss = new WebSocketServer({ host: '127.0.0.1', port: RELOAD_PORT });
+  let timer: NodeJS.Timeout | undefined;
+  const broadcast = (msg: string): void => {
+    for (const client of wss.clients) client.send(msg);
+  };
+  notify = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      broadcast('reload');
+    }, 50);
+  };
+  // Message traffic keeps the MV3 service worker from being suspended.
+  setInterval(() => {
+    broadcast('ping');
+  }, 20_000);
+  wss.on('connection', () => {
+    console.log('[dev] extension connected');
+  });
+
+  await ctx.watch();
+  // esbuild only watches the bundle's inputs; also watch the static files.
+  for (const file of ['manifest.json', ...STATIC_FILES, 'scripts/icons.ts']) {
+    watch(file, () => {
+      void ctx.rebuild().catch(() => undefined);
+    });
+  }
+  console.log(`[dev] watching; load unpacked from ./${DIST} (reload server on :${String(RELOAD_PORT)})`);
+}

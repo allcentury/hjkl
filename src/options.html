@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>hjkl settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Sites</h1>
+      <p class="lede">hjkl loads on these pages. Built-in sites are always on; Chrome asks for permission when you add another.</p>
+
+      <ul id="sites"></ul>
+
+      <form id="add">
+        <input id="pattern" type="text" placeholder="claude.ai or https://example.com/editor/*" autocomplete="off" spellcheck="false" />
+        <button type="submit">Add site</button>
+      </form>
+      <p id="error" role="alert"></p>
+
+      <section class="note">
+        <h2>Editor support</h2>
+        <p>
+          Vim works in <strong>Google Docs</strong> and <strong>Claude Docs</strong> (claude.ai artifact links) today. On other sites the extension loads but stays off (grey icon)
+          until it supports that site's editor. The icon lights up wherever vim is actually running.
+        </p>
+      </section>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>
