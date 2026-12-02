@@ -1,3 +1,5 @@
+<img src="assets/logo.svg" width="96" height="96" alt="hjkl logo: four keycaps, h j k l, with l lit">
+
 # hjkl
 
 A Chrome extension (MV3) that adds modal, Vim-style editing to web editors: Google Docs and Claude Docs (claude.ai/artifact links).
@@ -91,6 +93,6 @@ The version lives only in `package.json`; the build copies it into the manifest.
 
 The release workflow can also be started by hand from the Actions tab, e.g. to retry a failed run.
 
-Layout: `src/content.ts` picks an adapter for the page (`src/adapters/`); `src/background.ts` registers the content script for the configured sites and drives the icon; `src/options.*` is the settings page; `scripts/icons.ts` draws the icons at build time.
+Layout: `src/content.ts` picks an adapter for the page (`src/adapters/`); `src/background.ts` registers the content script for the configured sites and drives the icon; `src/options.*` is the settings page; `scripts/icons.ts` defines the logo (four keycaps, l lit) and draws the icons from it at build time; `npm run assets` regenerates the committed `assets/` copies (SVG and a 512px PNG), and a test fails if they drift.
 
 `test/behavior.test.ts` runs the engine against `test/fake-docs.ts`, a small simulated document. Tests read as "this text and cursor, these keys, this result", and each one runs with both Mac-style and Windows-style Docs key behavior.
