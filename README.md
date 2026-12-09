@@ -4,6 +4,8 @@
 
 A Chrome extension (MV3) that adds modal, Vim-style editing to web editors: Google Docs and Claude Docs (claude.ai/artifact links).
 
+<img src="assets/demo.gif" width="770" alt="hjkl in Google Docs: 4j moves down four lines, V j j selects three bullets, 3k moves back up, f&quot; jumps to a quote, and ci&quot; replaces the quoted text">
+
 ## Install (unpacked)
 
 ```sh
@@ -92,6 +94,12 @@ The version lives only in `package.json`; the build copies it into the manifest.
 3. Upload that zip in the Chrome Web Store developer dashboard.
 
 The release workflow can also be started by hand from the Actions tab, e.g. to retry a failed run.
+
+### Store listing images
+
+`store/listing/` holds what the Web Store dashboard asks for: three 1280x800 screenshots and the 440x280 promo tile. `npm run store` renders them with headless Chrome from `store/src/` (captions are in `screenshot.html`) and the captures in `store/final/`.
+
+To retake a capture: with `npm run dev` running, set the scene in a tab, then run `window.postMessage('hjkl:capture:<name>', '*')` in its console; the dev build saves the tab to `store/screenshots/<name>.png` (2x, ignored by git). Crop it to 16:10 at 1280x800 into `store/final/`. The window must have focus, or Chrome hides the caret.
 
 Layout: `src/content.ts` picks an adapter for the page (`src/adapters/`); `src/background.ts` registers the content script for the configured sites and drives the icon; `src/options.*` is the settings page; `scripts/icons.ts` defines the logo (four keycaps, l lit) and draws the icons from it at build time; `npm run assets` regenerates the committed `assets/` copies (SVG and a 512px PNG), and a test fails if they drift.
 

@@ -4,6 +4,7 @@ import { isStatusMessage, type TabState, type ToggleMessage } from './messages';
 import { allSites, loadSettings, onSettingsChanged, originOf, type Settings } from './settings';
 import { startDevReload } from './dev/reload';
 import { FRAMES_REQUEST, reportFrames } from './dev/frames';
+import { isCaptureName, isCaptureRequest, type CaptureUpload } from './dev/capture';
 
 declare const __DEV__: boolean;
 
@@ -118,6 +119,14 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
   const tabId = sender.tab?.id;
   if (tabId === undefined) return;
   if (isStatusMessage(msg)) void setTabState(tabId, msg.state);
+  if (__DEV__ && isCaptureRequest(msg)) {
+    const windowId = sender.tab?.windowId;
+    if (windowId === undefined) return undefined;
+    void capture(windowId, msg.name).then(sendResponse, (e: unknown) => {
+      sendResponse(String(e));
+    });
+    return true;
+  }
   if (__DEV__ && msg === FRAMES_REQUEST) {
     void reportFrames(tabId).then(sendResponse);
     return true; // answering asynchronously
@@ -140,4 +149,12 @@ chrome.action.onClicked.addListener((tab) => {
   })();
 });
 
-if (__DEV__) startDevReload();
+const sendToDevServer = __DEV__ ? startDevReload() : () => false;
+
+/** Dev only: capture the visible tab and hand it to the dev server to save. */
+async function capture(windowId: number, name: string): Promise<string> {
+  if (!isCaptureName(name)) return `bad name: ${name}`;
+  const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+  const upload: CaptureUpload = { type: 'capture', name, dataUrl };
+  return sendToDevServer(JSON.stringify(upload)) ? `saved ${name}` : 'dev server not connected';
+}

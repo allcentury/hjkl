@@ -4,9 +4,11 @@
 const SERVER = 'ws://127.0.0.1:35729';
 const RETRY_MS = 2000;
 
-export function startDevReload(): void {
+/** Connects to the dev server; returns a way to send it a message. */
+export function startDevReload(): (msg: string) => boolean {
+  let ws: WebSocket | null = null;
   const connect = (): void => {
-    const ws = new WebSocket(SERVER);
+    ws = new WebSocket(SERVER);
     ws.addEventListener('message', (e: MessageEvent<unknown>) => {
       if (e.data === 'reload') chrome.runtime.reload();
     });
@@ -15,4 +17,9 @@ export function startDevReload(): void {
     });
   };
   connect();
+  return (msg) => {
+    if (ws?.readyState !== WebSocket.OPEN) return false;
+    ws.send(msg);
+    return true;
+  };
 }

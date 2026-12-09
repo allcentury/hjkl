@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- A store screenshot (1280x800): a caption above one capture from store/final/.
+     Which one comes from the URL hash; scripts/store.ts renders each. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hjkl screenshot</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { width: 1280px; height: 800px; display: flex; flex-direction: column; align-items: center; }
+  header {
+    width: 1000px; height: 150px; flex: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 32px;
+  }
+  .text { display: flex; flex-direction: column; gap: 8px; }
+  .where { font-size: 15px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.15; }
+  .keys { display: flex; gap: 10px; font-size: 26px; flex: none; }
+  .shot {
+    width: 1000px; height: 625px; flex: none;
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 0 0 1px #45475a, 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+  .shot img { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<header>
+  <div class="text">
+    <div class="where" id="where"></div>
+    <h1 id="title"></h1>
+  </div>
+  <div class="keys" id="keys"></div>
+</header>
+<div class="shot"><img id="img" alt=""></div>
+<script>
+  // name: [where, caption, keys (the last one lit)]
+  const SHOTS = {
+    'docs-visual-line': ['Google Docs', 'Select whole lines, then move with j and k', ['V', '2', 'j']],
+    'docs-change-inside-quotes': ['Google Docs', 'Change everything inside the quotes', ['c', 'i', '"']],
+    'claude-operator-pending': ['Claude Docs', 'Operators, counts and motions, as in Vim', ['d', '2', 'w']],
+  };
+  const name = location.hash.slice(1);
+  const [where, title, keys] = SHOTS[name];
+  document.getElementById('where').textContent = where;
+  document.getElementById('title').textContent = title;
+  document.getElementById('img').src = `../final/${name}.png`;
+  document.getElementById('img').alt = title;
+  const box = document.getElementById('keys');
+  keys.forEach((k, i) => {
+    const el = document.createElement('span');
+    el.className = i === keys.length - 1 ? 'key lit' : 'key';
+    el.textContent = k;
+    box.append(el);
+  });
+</script>
+</body>
+</html>

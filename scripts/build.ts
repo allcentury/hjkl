@@ -11,8 +11,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { writeIcons } from './icons.ts';
+import { isCaptureName, isCaptureUpload } from '../src/dev/capture.ts';
 
 const RELOAD_PORT = 35729;
+const SCREENSHOTS = 'store/screenshots';
 const dev = process.argv.includes('--watch');
 // --verify builds to a throwaway dir so `npm run check` can't clobber a running dev build.
 const outArg = process.argv.indexOf('--out');
@@ -25,6 +27,7 @@ const DIST = process.argv.includes('--verify')
 interface Manifest {
   version?: string;
   permissions?: string[];
+  host_permissions?: string[];
   [key: string]: unknown;
 }
 
@@ -35,7 +38,11 @@ function writeStatic(): void {
   // package.json owns the version, so a release bumps one file.
   manifest.version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
   // Dev reloads need to find open tabs by URL on any configured site.
-  if (dev) manifest.permissions = [...(manifest.permissions ?? []), 'tabs'];
+  // Screenshots (src/dev/capture.ts) need captureVisibleTab, which needs <all_urls>.
+  if (dev) {
+    manifest.permissions = [...(manifest.permissions ?? []), 'tabs'];
+    manifest.host_permissions = [...(manifest.host_permissions ?? []), '<all_urls>'];
+  }
   writeFileSync(`${DIST}/manifest.json`, JSON.stringify(manifest, null, 2) + '\n');
   for (const file of STATIC_FILES) copyFileSync(file, `${DIST}/${file.replace(/^src\//u, '')}`);
   writeIcons(`${DIST}/icons`);
@@ -91,8 +98,23 @@ if (!dev) {
   setInterval(() => {
     broadcast('ping');
   }, 20_000);
-  wss.on('connection', () => {
+  wss.on('connection', (socket) => {
     console.log('[dev] extension connected');
+    socket.on('message', (data) => {
+      let msg: unknown;
+      try {
+        const bytes = Array.isArray(data) ? Buffer.concat(data) : data instanceof ArrayBuffer ? Buffer.from(data) : data;
+        msg = JSON.parse(bytes.toString('utf8'));
+      } catch {
+        return;
+      }
+      if (!isCaptureUpload(msg) || !isCaptureName(msg.name)) return;
+      const png = /^data:image\/png;base64,(.+)$/u.exec(msg.dataUrl)?.[1];
+      if (png === undefined) return;
+      mkdirSync(SCREENSHOTS, { recursive: true });
+      writeFileSync(`${SCREENSHOTS}/${msg.name}.png`, Buffer.from(png, 'base64'));
+      console.log(`[dev] saved ${SCREENSHOTS}/${msg.name}.png`);
+    });
   });
 
   await ctx.watch();

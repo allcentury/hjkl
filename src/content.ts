@@ -6,6 +6,7 @@ import type { PageLocation } from './adapters/adapter';
 import { isToggleMessage, type StatusMessage } from './messages';
 import { startVim, type VimHandle } from './runtime';
 import { FRAMES_REQUEST } from './dev/frames';
+import { CAPTURE_PREFIX, type CaptureRequest } from './dev/capture';
 
 declare const __DEV__: boolean;
 
@@ -39,9 +40,21 @@ if (__DEV__) {
       () => undefined,
     );
   };
+  // ...and window.postMessage('hjkl:capture:<name>', '*') saves a screenshot
+  // of the tab (see src/dev/capture.ts).
+  const capture = (name: string): void => {
+    const req: CaptureRequest = { type: 'hjkl:dev-capture', name };
+    chrome.runtime.sendMessage(req).then(
+      (result: unknown) => {
+        console.info('[hjkl] capture', result);
+      },
+      () => undefined,
+    );
+  };
   if (window.top === window) {
-    window.addEventListener('message', (e) => {
+    window.addEventListener('message', (e: MessageEvent<unknown>) => {
       if (e.data === 'hjkl:frames') report();
+      if (typeof e.data === 'string' && e.data.startsWith(CAPTURE_PREFIX)) capture(e.data.slice(CAPTURE_PREFIX.length));
     });
   }
 }

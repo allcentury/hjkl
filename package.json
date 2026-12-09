@@ -12,6 +12,7 @@
     "dev": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/build.ts --watch",
     "zip": "npm run build -- --out release && node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/zip.ts",
     "assets": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/assets.ts",
+    "store": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/store.ts",
     "bump:patch": "npm version patch --no-git-tag-version",
     "bump:minor": "npm version minor --no-git-tag-version",
     "bump:major": "npm version major --no-git-tag-version"

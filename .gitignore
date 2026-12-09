@@ -4,6 +4,8 @@ node_modules/
 # Build output (npm run build / dev, npm run zip) and release zips
 dist/
 release/
+# Raw 2x tab captures (npm run dev); the cropped 1280x800 ones live in store/final/
+store/screenshots/
 *.zip
 
 # Test coverage
