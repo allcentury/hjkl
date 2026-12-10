@@ -3,6 +3,7 @@
 // headless Chrome:
 //   screenshot-*.png  1280x800  store/src/screenshot.html around store/final/*.png
 //   promo-440x280.png           store/src/promo.html
+//   marquee-1400x560.png        store/src/marquee.html
 // Captures come from the dev build (see src/dev/capture.ts); captions live in
 // store/src/screenshot.html. Set CHROME to use another Chrome binary.
 import { execFileSync } from 'node:child_process';
@@ -44,6 +45,7 @@ try {
     render('screenshot.html', name, [1280, 800], `${OUT}/screenshot-${String(i + 1)}-${name}.png`);
   });
   render('promo.html', '', [440, 280], `${OUT}/promo-440x280.png`);
+  render('marquee.html', '', [1400, 560], `${OUT}/marquee-1400x560.png`);
 } finally {
   rmSync(profile, { recursive: true, force: true });
 }
