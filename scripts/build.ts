@@ -26,10 +26,13 @@ const DIST = process.argv.includes('--verify')
 
 interface Manifest {
   version?: string;
+  description?: string;
   permissions?: string[];
   host_permissions?: string[];
   [key: string]: unknown;
 }
+
+const MAX_DESCRIPTION = 132;
 
 const STATIC_FILES = ['src/style.css', 'src/options.html', 'src/options.css'] as const;
 
@@ -37,6 +40,10 @@ function writeStatic(): void {
   const manifest = JSON.parse(readFileSync('manifest.json', 'utf8')) as Manifest;
   // package.json owns the version, so a release bumps one file.
   manifest.version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
+  // The Chrome Web Store rejects uploads whose description is over 132 characters.
+  if ((manifest.description ?? '').length > MAX_DESCRIPTION) {
+    throw new Error(`manifest.json description is ${String(manifest.description?.length)} characters; the Web Store allows ${String(MAX_DESCRIPTION)}`);
+  }
   // Dev reloads need to find open tabs by URL on any configured site.
   // Screenshots (src/dev/capture.ts) need captureVisibleTab, which needs <all_urls>.
   if (dev) {
