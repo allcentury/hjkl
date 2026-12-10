@@ -104,3 +104,7 @@ To retake a capture: with `npm run dev` running, set the scene in a tab, then ru
 Layout: `src/content.ts` picks an adapter for the page (`src/adapters/`); `src/background.ts` registers the content script for the configured sites and drives the icon; `src/options.*` is the settings page; `scripts/icons.ts` defines the logo (four keycaps, l lit) and draws the icons from it at build time; `npm run assets` regenerates the committed `assets/` copies (SVG and a 512px PNG), and a test fails if they drift.
 
 `test/behavior.test.ts` runs the engine against `test/fake-docs.ts`, a small simulated document. Tests read as "this text and cursor, these keys, this result", and each one runs with both Mac-style and Windows-style Docs key behavior.
+
+## Privacy
+
+hjkl collects no data and makes no network requests. See [PRIVACY.md](PRIVACY.md).
