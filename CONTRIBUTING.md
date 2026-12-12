@@ -39,7 +39,7 @@ expect(run('foo b|ar baz', 'diw', b)).toBe('foo | baz');
 They load the production build into Chromium and press real keys. Fixture pages are served at the real addresses (`docs.google.com/document/...`, `claude.ai/artifact/...` and its `claudeusercontent.com` frame), so the extension's own matching and frame handling run too. Nothing reaches the network.
 
 - **Google Docs** (`e2e/docs.spec.ts`): the fixture page has Docs' hidden input iframe, and it answers Docs' shortcuts and synthetic copy events. Its document is the same `FakeDocs` the unit tests use. It only understands the shortcuts Docs uses on the platform under test, so the suite runs twice: `docs-mac` and `docs-win`. Every case also checks that no key leaked through to the page outside insert mode.
-- **Claude Docs** (`e2e/claude-docs.spec.ts`): a real Tiptap editor (what Claude Docs uses) in a sandboxed `about:srcdoc` frame, two frames deep, like the real page. Caret movement follows the browser's native rules for the OS it runs on.
+- **Claude Docs** (`e2e/claude-docs.spec.ts`): a real Tiptap editor (what Claude Docs uses) in a sandboxed `about:srcdoc` frame, two frames deep, like the real page. Caret movement follows the browser's native rules for the OS it runs on. Cases tagged `@any-os` (line commands, which use the adapter's own paragraph jumps) also run as `claude-docs-win`, with a Windows user agent, so a Mac catches what would break on Windows and Linux.
 - **The extension** (`e2e/extension.spec.ts`): content-script registration, the toolbar icon's state, toggling, the settings page.
 
 Add `-- --headed` to watch them, or `-- --project=docs-win` to run one project.

@@ -21,6 +21,8 @@ export default defineConfig<TestFixtures, WorkerFixtures>({
     { name: 'docs-win', testMatch: 'docs.spec.ts', use: { platform: 'win' } },
     // Claude Docs moves with the browser's own editing rules, which follow the real OS.
     { name: 'claude-docs', testMatch: 'claude-docs.spec.ts' },
+    // Its line commands also follow the platform's paragraph jumps; those run on any OS.
+    { name: 'claude-docs-win', testMatch: 'claude-docs.spec.ts', grep: /@any-os/u, use: { platform: 'win' } },
     { name: 'extension', testMatch: 'extension.spec.ts' },
   ],
 });

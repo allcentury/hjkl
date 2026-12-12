@@ -7,8 +7,8 @@ import { expect, test } from './extension';
 
 type Case = readonly [string, string, string];
 
-const check = (name: string, cases: readonly Case[]): void => {
-  test(name, async ({ claude }) => {
+const check = (name: string, cases: readonly Case[], tag?: string): void => {
+  test(name, tag === undefined ? {} : { tag }, async ({ claude }) => {
     for (const [spec, keys, want] of cases) {
       expect(await claude.run(spec, keys), `${JSON.stringify(spec)} + ${keys}`).toBe(want);
     }
@@ -64,6 +64,27 @@ check('undo and redo through the editor keymap', [
 // Expected to fail until fixed; Playwright reports it if it starts passing.
 test.fail('BUG: undo leaves the restored text selected in normal mode', async ({ claude }) => {
   expect(await claude.run('a|bc', 'xu')).toBe('a|bc');
+});
+
+// Line commands are built on paragraph jumps, which differ by platform
+// (platform.ts defaultBehavior) and don't depend on native word rules, so the
+// claude-docs-win project also runs these, with a Windows user agent.
+check(
+  'line commands on paragraph jumps',
+  [
+    ['abc\nd|ef\nghi', 'dd', 'abc\n|ghi'],
+    ['a|bc\ndef', 'ox<Esc>', 'abc\n|x\ndef'],
+    ['a|bc\ndef', 'Ox<Esc>', '|x\nabc\ndef'],
+    ['a|bc\ndef', 'yyp', 'abc\n|abc\ndef'],
+    ['|one\ntwo\nthree', 'ddp', 'two\n|one\nthree'],
+    ['a\n|b\nc\nd', 'Vjd', 'a\n|d'],
+    ['a\nb\n|c\nd', 'Vkd', 'a\n|d'],
+  ],
+  '@any-os',
+);
+
+test.fail('BUG: dd on the last line leaves an empty line behind', { tag: '@any-os' }, async ({ claude }) => {
+  expect(await claude.run('abc\ndef\ng|hi', 'dd')).toBe('abc\n|def');
 });
 
 check('visual modes', [

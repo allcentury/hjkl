@@ -105,6 +105,9 @@ describe('deleting and changing', () => {
     expect(run('|a\nb\nc\nd', '2dd', b)).toBe('|c\nd');
     expect(run('|a\nb\nc\nd', 'd2d', b)).toBe('|c\nd');
   });
+  bug('dd on the last line deletes it and its line break, not just its text', (b) => {
+    expect(run('abc\ndef\ng|hi', 'dd', b)).toBe('abc\n|def');
+  });
   both('dj dk dG dgg are linewise', (b) => {
     expect(run('a\n|b\nc\nd', 'dj', b)).toBe('a\n|d');
     expect(run('a\nb\n|c\nd', 'dk', b)).toBe('a\n|d');

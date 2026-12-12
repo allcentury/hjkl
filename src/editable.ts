@@ -55,18 +55,27 @@ export function createEditableKeys(doc: Document, isMac: boolean): Keys {
   };
 
   /**
-   * Native paragraph jumps (Alt+Up/Down on a Mac): to the edge of this
-   * paragraph, or of the next one when already at the edge.
+   * Native paragraph jumps, matching the behavior this adapter reports
+   * (platform.ts defaultBehavior). Up, everywhere: to the start of this
+   * paragraph, or of the previous one when already there. Down on a Mac
+   * (Alt+Down): to the end of this paragraph, or of the next one when already
+   * there. Down elsewhere (Ctrl+Down): to the start of the next paragraph.
    */
   const para = (select: boolean, dir: Direction): void => {
     const s = sel();
     if (!s) return;
+    const how = select ? 'extend' : 'move';
+    if (dir === 'forward' && !isMac) {
+      s.modify(how, 'forward', 'paragraphboundary');
+      s.modify(how, 'forward', 'character');
+      return;
+    }
     const node = s.focusNode;
     const offset = s.focusOffset;
-    s.modify(select ? 'extend' : 'move', dir, 'paragraphboundary');
+    s.modify(how, dir, 'paragraphboundary');
     if (s.focusNode === node && s.focusOffset === offset) {
-      s.modify(select ? 'extend' : 'move', dir, 'character');
-      s.modify(select ? 'extend' : 'move', dir, 'paragraphboundary');
+      s.modify(how, dir, 'character');
+      s.modify(how, dir, 'paragraphboundary');
     }
   };
 
