@@ -20,6 +20,8 @@ export interface DocsFixture {
 export interface EditorFixture {
   load(spec: string): void;
   show(): string;
+  /** Focused, and past the moment after focus when ProseMirror second-guesses the caret. */
+  settled(): boolean;
 }
 
 declare global {

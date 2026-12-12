@@ -177,6 +177,7 @@ export class ClaudePage {
     this.frame = this.page.frames().find((f) => f.url() === 'about:srcdoc') ?? null;
     await this.editorFrame().waitForFunction(() => window.__editor !== undefined);
     await this.editor.focus();
+    await this.editorFrame().waitForFunction(() => window.__editor?.settled() === true);
   }
 
   editorFrame(): Frame {
