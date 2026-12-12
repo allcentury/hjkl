@@ -1,41 +1,8 @@
-// End-to-end behavior against a simulated document: "text with |caret" + keys
-// -> resulting text. In results, "|" is the caret (the normal-mode cursor is
-// the char after it) and [ ] marks a selection.
+// Text-aware behavior (finds, words, text objects, line pastes) against a
+// simulated document. See test/harness.ts for the notation.
 import { describe, expect, test } from 'vitest';
-import { VimEngine } from '../src/engine';
 import type { EditorBehavior } from '../src/types';
-import { FakeDocs } from './fake-docs';
-
-const MAC: EditorBehavior = { wordStyle: 'end', paraStyle: 'end', linePaste: 'insert' };
-const WIN: EditorBehavior = { wordStyle: 'start', paraStyle: 'start', linePaste: 'insert' };
-
-/** Split "dtw<Esc>" into ['d', 't', 'w', 'Escape']. */
-function tokens(keys: string): string[] {
-  return keys.match(/<Esc>|./gu)?.map((k) => (k === '<Esc>' ? 'Escape' : k)) ?? [];
-}
-
-function run(spec: string, keys: string, behavior: EditorBehavior = MAC): string {
-  const doc = new FakeDocs(spec, behavior);
-  const engine = new VimEngine({ keys: doc, clip: doc, text: doc, behavior });
-  for (const k of tokens(keys)) {
-    if (engine.mode === 'insert') {
-      if (k === 'Escape') engine.exitInsert();
-      else {
-        doc.insertText(k); // what Docs does with a real keystroke
-        engine.recordInsertKey(k);
-      }
-    } else {
-      engine.feed(k);
-    }
-  }
-  return doc.show();
-}
-
-// Each behavior runs on both Mac-style and Windows-style Docs key handling.
-const both = (name: string, fn: (b: EditorBehavior) => void): void => {
-  test(`${name} (mac)`, () => { fn(MAC); });
-  test(`${name} (win)`, () => { fn(WIN); });
-};
+import { both, MAC, run, WIN } from './harness';
 
 describe('f / F / t / T', () => {
   both('dtw deletes up to the w', (b) => {

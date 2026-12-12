@@ -1,15 +1,27 @@
 // A tiny model of a Google Doc: text, an anchor and a head (caret), and the
 // same primitives the extension sends to Docs. Paragraphs are split by "\n"
 // and never wrap. Word jumps follow the configured EditorBehavior.
+//
+// It is also the document behind the browser fixture (e2e/fixtures/docs-page.ts),
+// so the unit and interaction tests agree on how "Docs" reacts to each key.
 import type { Clipboard, EditorBehavior, Keys, ReplayKey, TextReader } from '../src/types';
 
 const isSpace = (ch: string | undefined): boolean => ch === undefined || /\s/u.test(ch);
+
+interface Snapshot {
+  readonly text: string;
+  readonly caret: number;
+}
 
 export class FakeDocs implements Keys, Clipboard, TextReader {
   text: string;
   anchor: number;
   head: number;
   clipboard = '';
+  /** Calls that have no effect on the text (find bar), in order. */
+  readonly events: string[] = [];
+  private readonly undoStack: Snapshot[] = [];
+  private readonly redoStack: Snapshot[] = [];
 
   /** `spec` marks the caret with "|", e.g. "hello |world". */
   constructor(spec: string, private readonly behavior: EditorBehavior) {
@@ -31,7 +43,8 @@ export class FakeDocs implements Keys, Clipboard, TextReader {
     return [Math.min(this.anchor, this.head), Math.max(this.anchor, this.head)];
   }
   private paraStartOf(p: number): number {
-    return this.text.lastIndexOf('\n', p - 1) + 1;
+    // lastIndexOf treats a negative start as 0, which would find a newline at 0.
+    return p <= 0 ? 0 : this.text.lastIndexOf('\n', p - 1) + 1;
   }
   private paraEndOf(p: number): number {
     const i = this.text.indexOf('\n', p);
@@ -123,25 +136,33 @@ export class FakeDocs implements Keys, Clipboard, TextReader {
     this.insertText('\n');
   }
   undo(): void {
-    /* not modelled */
+    this.restore(this.undoStack, this.redoStack);
   }
   redo(): void {
-    /* not modelled */
+    this.restore(this.redoStack, this.undoStack);
   }
+  /** Indent: a tab at the start of every paragraph the selection touches. */
   indent(): void {
-    /* not modelled */
+    this.eachParagraph((start) => {
+      this.splice(start, start, '\t');
+      return 1;
+    });
   }
   outdent(): void {
-    /* not modelled */
+    this.eachParagraph((start) => {
+      if (this.text[start] !== '\t') return 0;
+      this.splice(start, start + 1, '');
+      return -1;
+    });
   }
   find(): void {
-    /* not modelled */
+    this.events.push('find');
   }
   findNext(): void {
-    /* not modelled */
+    this.events.push('findNext');
   }
   findPrev(): void {
-    /* not modelled */
+    this.events.push('findPrev');
   }
   send(key: ReplayKey): void {
     if (key === 'Backspace') this.backspace();
@@ -169,7 +190,44 @@ export class FakeDocs implements Keys, Clipboard, TextReader {
   }
 
   private replace(s: number, e: number, t: string): void {
+    this.checkpoint(s);
     this.text = this.text.slice(0, s) + t + this.text.slice(e);
     this.to(s + t.length);
+  }
+
+  // ---- history ----
+  /** Every edit is one undo step; undo puts the caret where the edit started. */
+  private checkpoint(caret: number): void {
+    this.undoStack.push({ text: this.text, caret });
+    this.redoStack.length = 0;
+  }
+  private restore(from: Snapshot[], to: Snapshot[]): void {
+    const snap = from.pop();
+    if (!snap) return;
+    to.push({ text: this.text, caret: snap.caret });
+    this.text = snap.text;
+    this.to(snap.caret);
+  }
+
+  /** Run `fn` on the start of each paragraph in the selection; it returns the length change. */
+  private eachParagraph(fn: (start: number) => number): void {
+    const [s, e] = this.range();
+    this.checkpoint(s);
+    // A selection that ends at the very start of a paragraph doesn't touch it.
+    const starts = [this.paraStartOf(s)];
+    for (let p = this.paraEndOf(s) + 1; p < e; p = this.paraEndOf(p) + 1) starts.push(p);
+    // Last first, so earlier starts stay valid; then shift the selection.
+    let anchor = this.anchor;
+    let head = this.head;
+    for (const start of starts.reverse()) {
+      const delta = fn(start);
+      if (anchor >= start) anchor = Math.max(start, anchor + delta);
+      if (head >= start) head = Math.max(start, head + delta);
+    }
+    this.anchor = anchor;
+    this.head = head;
+  }
+  private splice(s: number, e: number, t: string): void {
+    this.text = this.text.slice(0, s) + t + this.text.slice(e);
   }
 }

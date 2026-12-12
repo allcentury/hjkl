@@ -8,6 +8,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,5 +16,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # tsc (strict) + eslint (strict-type-checked) + vitest + a throwaway build
+      # Chromium for the interaction tests (e2e/), at the version Playwright pins.
+      - run: npx playwright install --with-deps chromium
+      # tsc (strict) + eslint (strict-type-checked) + unit tests with a coverage
+      # floor + a throwaway build + interaction tests against the built extension
       - run: npm run check
+      - name: Keep the interaction test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: .e2e/results/
+          if-no-files-found: ignore
+          retention-days: 14
