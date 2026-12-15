@@ -45,6 +45,8 @@ jobs:
       - if: steps.version.outputs.new == 'true'
         run: npm ci
       - if: steps.version.outputs.new == 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.version.outputs.new == 'true'
         run: npm run check
       - if: steps.version.outputs.new == 'true'
         run: npm run zip

@@ -79,11 +79,14 @@ Known edge cases: in the last paragraph of a doc, linewise `p` and `o` (on Windo
 ## Development
 
 ```sh
-npm run check   # tsc (strict) + eslint (strict-type-checked) + vitest + build (to a temp dir)
-npm run zip     # production build into release/, packaged as hjkl-<version>.zip
+npm run check     # everything: tsc (strict), eslint (strict-type-checked), unit tests with a
+                  # coverage floor, a build to a temp dir, and the interaction tests
+npm test          # unit tests only (fast)
+npm run test:e2e  # interaction tests: the built extension in Chromium, on fixture pages
+npm run zip       # production build into release/, packaged as hjkl-<version>.zip
 ```
 
-CI (`.github/workflows/ci.yml`) runs `npm run check` on every push and pull request.
+The interaction tests need Chromium once: `npx playwright install chromium`. CI (`.github/workflows/ci.yml`) runs `npm run check` on every push and pull request. [CONTRIBUTING.md](CONTRIBUTING.md) explains the test layers and how to add to them.
 
 ## Releasing
 
@@ -103,7 +106,7 @@ To retake a capture: with `npm run dev` running, set the scene in a tab, then ru
 
 Layout: `src/content.ts` picks an adapter for the page (`src/adapters/`); `src/background.ts` registers the content script for the configured sites and drives the icon; `src/options.*` is the settings page; `scripts/icons.ts` defines the logo (four keycaps, l lit) and draws the icons from it at build time; `npm run assets` regenerates the committed `assets/` copies (SVG and a 512px PNG), and a test fails if they drift.
 
-`test/behavior.test.ts` runs the engine against `test/fake-docs.ts`, a small simulated document. Tests read as "this text and cursor, these keys, this result", and each one runs with both Mac-style and Windows-style Docs key behavior.
+Unit tests (`test/`) run the engine against `test/fake-docs.ts`, a small simulated document. Tests read as "this text and cursor, these keys, this result", and each one runs with both Mac-style and Windows-style Docs key behavior. Interaction tests (`e2e/`) drive the built extension in Chromium with real keystrokes. They run against a fake Docs page built on the same model, and against a real Tiptap editor nested like Claude Docs.
 
 ## Privacy
 

@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Served at https://e2e.frame.claudeusercontent.com/_t. Like Claude Docs, the
+     editor sits one frame further down, in a sandboxed about:srcdoc frame.
+     The script placeholder below becomes the bundled e2e/fixtures/claude-editor.ts when
+     served (a sandboxed frame's own requests can't be routed to fixtures). -->
+<html lang="en">
+<head><meta charset="utf-8"><title>frame</title></head>
+<body style="margin:0">
+<iframe id="doc" sandbox="allow-scripts" style="width:100%;height:480px;border:0" srcdoc='<!doctype html>
+<html><head><meta charset="utf-8"><style>.ProseMirror{outline:none;min-height:200px;padding:8px;font:16px/1.4 sans-serif}</style></head>
+<body><form><div id="comment-box" contenteditable="true" aria-label="Comment box" style="border:1px solid #ccc;min-height:1em"></div></form>
+<div id="editor"></div>
+<script>__EDITOR_SCRIPT__</script></body></html>'></iframe>
+</body>
+</html>

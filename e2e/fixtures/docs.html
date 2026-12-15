@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Served at https://docs.google.com/document/d/e2e/edit in the interaction tests. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>e2e - Google Docs (fixture)</title>
+<style>
+  body { font: 16px/1.4 ui-monospace, monospace; margin: 40px; }
+  #view { white-space: pre-wrap; border: 1px solid #ccc; padding: 12px; min-height: 4em; }
+  /* Docs keeps its input frame out of sight; this one stays visible enough to focus. */
+  iframe.docs-texteventtarget-iframe { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; border: 0; }
+</style>
+</head>
+<body>
+<pre id="view"></pre>
+<iframe class="docs-texteventtarget-iframe" title="Document content" src="about:blank"></iframe>
+<script src="/e2e/docs-page.js"></script>
+</body>
+</html>

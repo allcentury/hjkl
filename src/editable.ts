@@ -23,9 +23,11 @@ function host(doc: Document): HTMLElement | null {
 
 /**
  * Editors like ProseMirror copy the DOM selection into their own state when
- * the browser fires `selectionchange`, which it does asynchronously. An edit
- * right after a Selection.modify would act on the old position, so announce
- * the change ourselves first; editors handle it synchronously.
+ * the browser fires `selectionchange`, which it does asynchronously. Until
+ * then an edit would act on the old position, and the editor may even write
+ * its old selection back over the DOM's (ProseMirror does, shortly after it
+ * gains focus). So announce every change ourselves; editors handle it
+ * synchronously.
  */
 function syncSelection(doc: Document): void {
   doc.dispatchEvent(new Event('selectionchange'));
@@ -49,25 +51,34 @@ export function createEditableKeys(doc: Document, isMac: boolean): Keys {
     if (!select && unit === 'character' && !s.isCollapsed) {
       if (dir === 'backward') s.collapseToStart();
       else s.collapseToEnd();
-      return;
+    } else {
+      s.modify(select ? 'extend' : 'move', dir, unit);
     }
-    s.modify(select ? 'extend' : 'move', dir, unit);
+    // Tell the editor now: until it knows, it may write its old selection back.
+    syncSelection(doc);
   };
 
   /**
-   * Native paragraph jumps (Alt+Up/Down on a Mac): to the edge of this
-   * paragraph, or of the next one when already at the edge.
+   * Native paragraph jumps, matching the behavior this adapter reports
+   * (platform.ts defaultBehavior). Up, everywhere: to the start of this
+   * paragraph, or of the previous one when already there. Down on a Mac
+   * (Alt+Down): to the end of this paragraph, or of the next one when already
+   * there. Down elsewhere (Ctrl+Down): to the start of the next paragraph.
+   * Stepping one character before the boundary covers "already there" without
+   * comparing positions, which editors may re-express on other nodes.
    */
   const para = (select: boolean, dir: Direction): void => {
     const s = sel();
     if (!s) return;
-    const node = s.focusNode;
-    const offset = s.focusOffset;
-    s.modify(select ? 'extend' : 'move', dir, 'paragraphboundary');
-    if (s.focusNode === node && s.focusOffset === offset) {
-      s.modify(select ? 'extend' : 'move', dir, 'character');
-      s.modify(select ? 'extend' : 'move', dir, 'paragraphboundary');
+    const how = select ? 'extend' : 'move';
+    if (dir === 'forward' && !isMac) {
+      s.modify(how, 'forward', 'paragraphboundary');
+      s.modify(how, 'forward', 'character');
+    } else {
+      s.modify(how, dir, 'character');
+      s.modify(how, dir, 'paragraphboundary');
     }
+    syncSelection(doc);
   };
 
   /** Dispatch a shortcut to the editor's keymap; true if the editor handled it. */

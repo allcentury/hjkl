@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build -- --verify",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm test -- --coverage && npm run build -- --verify && npm run test:e2e",
     "dev": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/build.ts --watch",
     "zip": "npm run build -- --out release && node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/zip.ts",
     "assets": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/assets.ts",
@@ -19,9 +20,14 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.2",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
     "@types/chrome": "^0.3.9",
     "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "happy-dom": "^21.0.4",
@@ -32,5 +38,6 @@
   },
   "engines": {
     "node": ">=22.12"
-  }
+  },
+  "license": "MIT"
 }

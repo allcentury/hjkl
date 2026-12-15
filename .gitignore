@@ -8,8 +8,9 @@ release/
 store/screenshots/
 *.zip
 
-# Test coverage
+# Test coverage, and the interaction tests' build and results (npm run test:e2e)
 coverage/
+.e2e/
 
 # Logs
 *.log
